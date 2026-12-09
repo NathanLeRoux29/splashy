@@ -1,0 +1,116 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+.pja, .phone, .phone * { font-family:'Plus Jakarta Sans', sans-serif; }
+.phone { width: 272px; height: 560px; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+.ic { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.filet { width: 34px; height: 3px; border-radius: 2px; margin-bottom: 14px; }
+</style>
+
+<h2>Plein écran — validé ✅ (avec le filet au-dessus du titre)</h2>
+<p class="subtitle">Le filet coloré de catégorie trône au-dessus du titre, sur les deux types de posts. Dernière vérification avant de passer aux autres écrans.</p>
+
+<div class="cards">
+
+  <!-- ============ POST AVEC IMAGE ============ -->
+  <div class="card" data-choice="image-ok" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:0;background:#161616;display:flex;justify-content:center;">
+      <div class="phone" style="background:#000;color:#EDEDED;">
+        <div style="position:absolute;inset:0;background:
+          linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.88) 100%),
+          radial-gradient(110% 55% at 50% 0%, rgba(167,139,250,.22) 0%, rgba(167,139,250,0) 60%),
+          linear-gradient(160deg,#1a1230 0%,#241b3d 45%,#0c0817 100%);">
+          <div style="position:absolute;top:90px;left:36px;font-size:110px;opacity:.2;filter:grayscale(.2);">🏛️</div>
+        </div>
+        <div style="position:relative;flex:1;display:flex;flex-direction:column;padding:20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#A78BFA;color:#000;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;">C</div>
+              <div style="font-size:11px;color:#EDEDEDCC;">Culture générale</div>
+            </div>
+            <div style="font-size:10px;color:#A78BFA;font-weight:700;letter-spacing:1.5px;">⏱ 40 s</div>
+          </div>
+          <div style="margin-top:auto;">
+            <div class="filet" style="background:#A78BFA;"></div>
+            <div style="font-size:26px;font-weight:800;line-height:1.18;color:#fff;">Alexandrie n'a pas brûlé en une nuit</div>
+            <div style="font-size:13.5px;line-height:1.6;color:#EDEDEDD9;margin-top:12px;">On imagine un brasier unique, spectaculaire. En réalité, le déclin s'étala sur trois siècles : guerres, coupes de financement, séismes. Le fameux « grand incendie » est surtout un mythe…</div>
+            <div style="margin-top:14px;display:flex;align-items:center;gap:9px;padding:11px 12px;background:rgba(10,10,10,.55);border:1px solid rgba(255,255,255,.09);border-radius:14px;backdrop-filter:blur(10px);">
+              <div style="width:24px;height:24px;border-radius:50%;background:#A78BFA;color:#000;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">1</div>
+              <div style="flex:1;">
+                <div style="font-size:11px;color:#fff;font-weight:600;">National Geographic</div>
+                <div style="font-size:9.5px;color:#A78BFA99;">nationalgeographic.fr · licence libre</div>
+              </div>
+              <svg class="ic" width="17" height="17" viewBox="0 0 24 24" style="color:#C4B5FD;"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+            </div>
+            <div style="display:flex;justify-content:space-around;align-items:center;padding:16px 8px 4px;">
+              <svg class="ic" width="21" height="21" viewBox="0 0 24 24" style="color:#fff;"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+              <svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="color:#A78BFA;fill:#A78BFA20;"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              <svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="color:#fff;"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+              <svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="color:#A1A1A1;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </div>
+            <div style="display:flex;justify-content:center;gap:6px;padding:10px 0 4px;">
+              <div style="width:16px;height:6px;border-radius:3px;background:#A78BFA;"></div>
+              <div style="width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);"></div>
+              <div style="width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — Post avec image</h3>
+      <p>Filet violet au-dessus du titre. Le reste inchangé : voile, halo discret, carte source en verre, actions Lucide.</p>
+    </div>
+  </div>
+
+  <!-- ============ POST SANS IMAGE (ACTU) ============ -->
+  <div class="card" data-choice="texte-ok" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:0;background:#161616;display:flex;justify-content:center;">
+      <div class="phone" style="background:#000;color:#EDEDED;">
+        <div style="position:absolute;inset:0;background:
+          radial-gradient(115% 55% at 50% 0%, rgba(252,211,77,.13) 0%, rgba(252,211,77,0) 55%),
+          #000;"></div>
+        <div style="position:relative;flex:1;display:flex;flex-direction:column;padding:20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#FCD34D;color:#000;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;">A</div>
+              <div style="font-size:11px;color:#EDEDEDCC;">Actualité</div>
+            </div>
+            <div style="font-size:10px;color:#A1A1A1;">il y a 3 h</div>
+          </div>
+          <div style="margin-top:auto;">
+            <div class="filet" style="background:#FCD34D;"></div>
+            <div style="font-size:26px;font-weight:800;line-height:1.18;color:#fff;">Budget 2027 : ce qui change vraiment</div>
+            <div style="font-size:13.5px;line-height:1.65;color:#EDEDEDD9;margin-top:14px;">Le projet voté cette nuit prévoit un effort sur les retraites les plus modestes, financé par un report des niches fiscales. Trois mesures ressortent, voici lesquelles…</div>
+            <div style="margin-top:16px;display:flex;align-items:center;gap:9px;padding:11px 12px;background:#0A0A0A;border:1px solid #1A1A1A;border-radius:14px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#2A2206;color:#FCD34D;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">1</div>
+              <div style="flex:1;">
+                <div style="font-size:11px;color:#fff;font-weight:600;">Le Monde</div>
+                <div style="font-size:9.5px;color:#A1A1A1;">lemonde.fr · publié à 06:12</div>
+              </div>
+              <svg class="ic" width="17" height="17" viewBox="0 0 24 24" style="color:#FCD34D;"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+            </div>
+            <div style="display:flex;justify-content:space-around;align-items:center;padding:16px 8px 4px;">
+              <svg class="ic" width="21" height="21" viewBox="0 0 24 24" style="color:#fff;"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+              <svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="color:#A1A1A1;"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              <svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="color:#A1A1A1;"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+              <svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="color:#A1A1A1;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </div>
+            <div style="display:flex;justify-content:center;gap:6px;padding:10px 0 4px;">
+              <div style="width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);"></div>
+              <div style="width:16px;height:6px;border-radius:3px;background:#FCD34D;"></div>
+              <div style="width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Post sans image (actu)</h3>
+      <p>Inchangé : filet jaune au-dessus du titre, carte source sombre, actions Lucide.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <p class="subtitle">💡 Prochaine étape quand tu valides : la navigation globale (barre du bas), l'écran « Enregistrés », et l'écran Réglages (liste blanche de médias, catégories, réservoir).</p>
+</div>

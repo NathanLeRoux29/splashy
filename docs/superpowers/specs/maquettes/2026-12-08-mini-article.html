@@ -1,0 +1,124 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+* { font-family:'Plus Jakarta Sans', sans-serif; }
+.phone { width: 272px; height: 560px; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+.ic { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+
+<h2>Le post devient un mini-article</h2>
+<p class="subtitle">Le texte scrollable dans la carte (le haut reste fixe), écrit à partir de l'article complet, vérifié contre lui. Deux posts d'exemple.</p>
+
+<div class="cards">
+
+  <!-- Actu : mini-article scrollable -->
+  <div class="card" data-choice="actu-article" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:0;background:#161616;display:flex;justify-content:center;">
+      <div class="phone" style="background:#000;color:#EDEDED;">
+        <!-- zone fixe en haut -->
+        <div style="position:absolute;top:0;left:0;right:0;height:180px;background:
+          radial-gradient(120% 60% at 50% 0%, rgba(252,211,77,.16) 0%, rgba(252,211,77,0) 60%),
+          #000;"></div>
+        <div style="position:relative;flex:1;display:flex;flex-direction:column;padding:18px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#FCD34D;color:#000;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;">A</div>
+              <div style="font-size:11px;color:#EDEDEDCC;">Actualité · Politique &amp; société</div>
+            </div>
+            <div style="font-size:10px;color:#FCD34D;font-weight:700;">⏱ 1 min</div>
+          </div>
+          <div style="margin-top:14px;">
+            <div style="width:34px;height:3px;border-radius:2px;background:#FCD34D;margin-bottom:12px;"></div>
+            <div style="font-size:22px;font-weight:800;line-height:1.2;color:#fff;">Budget 2027 : ce qui change vraiment</div>
+            <div style="font-size:12px;color:#A1A1A1;margin-top:8px;font-style:italic;">Trois mesures ressortent d'un texte voté dans la nuit — et une qui passe inaperçue.</div>
+          </div>
+          <!-- corps scrollable -->
+          <div style="margin-top:14px;flex:1;overflow:hidden;font-size:12px;line-height:1.7;color:#EDEDEDCC;">
+            <p style="margin:0 0 10px;">Le projet de budget a été voté cette nuit après sept heures de débat. L'effort porte sur les retraites les plus modestes, financé par un report des niches fiscales.</p>
+            <p style="margin:0 0 10px;">Première mesure : le minimum vieillesse gagne 40 € par mois dès janvier. Deuxième : les zones rurales obtiennent un abattement sur la taxe foncière, une demande des maires depuis quatre ans.</p>
+            <p style="margin:0 0 10px;">La troisième est passée inaperçue : les plafonds du livret A deviennent indexés sur l'inflation, une première depuis 2008 — les économistes sont partagés sur l'effet réel.</p>
+            <p style="margin:0;color:#A1A1A1;">Le texte passe maintenant au Sénat, où le groupe central a déjà annoncé deux amendements…</p>
+            <div style="height:26px;"></div>
+          </div>
+          <!-- indicateur de suite -->
+          <div style="text-align:center;font-size:9.5px;color:#A1A1A1;margin-top:-16px;padding-bottom:2px;">▾ glisse pour lire la suite</div>
+          <!-- source -->
+          <div style="display:flex;align-items:center;gap:9px;padding:10px 12px;background:#0A0A0A;border:1px solid #1A1A1A;border-radius:14px;margin-top:8px;">
+            <div style="width:24px;height:24px;border-radius:50%;background:#2A2206;color:#FCD34D;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">1</div>
+            <div style="flex:1;">
+              <div style="font-size:11px;color:#fff;font-weight:600;">Le Monde</div>
+              <div style="font-size:9.5px;color:#A1A1A1;">article complet · publié à 06:12</div>
+            </div>
+            <svg class="ic" width="17" height="17" viewBox="0 0 24 24" style="color:#FCD34D;"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </div>
+          <div style="display:flex;justify-content:space-around;align-items:center;padding:12px 8px 0;">
+            <svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="color:#fff;"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <svg class="ic" width="19" height="19" viewBox="0 0 24 24" style="color:#A1A1A1;"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+            <svg class="ic" width="19" height="19" viewBox="0 0 24 24" style="color:#A1A1A1;"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+            <svg class="ic" width="19" height="19" viewBox="0 0 24 24" style="color:#A1A1A1;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Actu en mini-article</h3>
+      <p>Titre + sous-titre en zone fixe, corps de ~150 mots en 3 paragraphes qui glisse sous le doigt, temps de lecture affiché. Le « ▾ glisse pour lire la suite » disparaît une fois qu'on a scollé.</p>
+    </div>
+  </div>
+
+  <!-- Ciné : mini-article avec image -->
+  <div class="card" data-choice="cine-article" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:0;background:#161616;display:flex;justify-content:center;">
+      <div class="phone" style="background:#000;color:#EDEDED;">
+        <div style="position:absolute;top:0;left:0;right:0;height:200px;background:linear-gradient(180deg,#0d1f16 0%,#052E16 55%,#000 100%);">
+          <div style="position:absolute;top:40px;left:26px;font-size:96px;opacity:.25;">🎬</div>
+          <div style="position:absolute;top:0;left:0;right:0;height:200px;background:linear-gradient(180deg,transparent 40%,#000 100%);"></div>
+        </div>
+        <div style="position:relative;flex:1;display:flex;flex-direction:column;padding:18px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#86EFAC;color:#000;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;">C</div>
+              <div style="font-size:11px;color:#EDEDEDCC;">Cinéma · Critiques</div>
+            </div>
+            <div style="font-size:10px;color:#86EFAC;font-weight:700;">⏱ 1 min</div>
+          </div>
+          <div style="margin-top:auto;padding-top:12px;">
+            <div style="width:34px;height:3px;border-radius:2px;background:#86EFAC;margin-bottom:12px;"></div>
+            <div style="font-size:22px;font-weight:800;line-height:1.2;color:#fff;">« Dune 3 » : ce qu'en disent vraiment les critiques</div>
+          </div>
+          <div style="margin-top:12px;flex:1;overflow:hidden;font-size:12px;line-height:1.7;color:#EDEDEDCC;">
+            <p style="margin:0 0 10px;">Trois quotidiens salue la « mise en scène hypnotique », un hebdo parle de « parti pris grisant mais épuisant ». L'écart, rare, dit beaucoup du film.</p>
+            <p style="margin:0 0 10px;">Ce qui fait consensus : les vingt dernières minutes, unanimement saluées, et la bande-son. Ce qui divise : le rythme de la première heure, jugé « tenu » par les uns, « interminable » par les autres.</p>
+            <p style="margin:0;color:#A1A1A1;">Notre synthèse croise cinq critiques, notes à l'appui, avec les liens vers chacune…</p>
+            <div style="height:26px;"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:9px;padding:10px 12px;background:rgba(10,10,10,.6);border:1px solid rgba(255,255,255,.09);border-radius:14px;margin-top:6px;backdrop-filter:blur(8px);">
+            <div style="display:flex;gap:-4px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#86EFAC;color:#000;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #000;">1</div>
+              <div style="width:24px;height:24px;border-radius:50%;background:#FCD34D;color:#000;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #000;margin-left:-8px;">2</div>
+              <div style="width:24px;height:24px;border-radius:50%;background:#A78BFA;color:#000;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #000;margin-left:-8px;">3</div>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:11px;color:#fff;font-weight:600;">3 sources croisées</div>
+              <div style="font-size:9.5px;color:#A1A1A1;">notes de 2,5 à 4 / 5</div>
+            </div>
+            <svg class="ic" width="17" height="17" viewBox="0 0 24 24" style="color:#86EFAC;"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </div>
+          <div style="display:flex;justify-content:space-around;align-items:center;padding:12px 8px 0;">
+            <svg class="ic" width="20" height="20" viewBox="0 0 24 24" style="color:#fff;"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <svg class="ic" width="19" height="19" viewBox="0 0 24 24" style="color:#A1A1A1;"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+            <svg class="ic" width="19" height="19" viewBox="0 0 24 24" style="color:#A1A1A1;"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+            <svg class="ic" width="19" height="19" viewBox="0 0 24 24" style="color:#A1A1A1;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Ciné : plusieurs sources</h3>
+      <p>Les critiques films croisent plusieurs articles : la carte source affiche les pastilles empilées ①②③ (les couleurs de Murphy), et un appui déplie la liste des trois liens. La vérification porte sur chaque source.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <p class="subtitle">💡 En résumé côté fabrique : RSS ou recherche web donne la matière → le serveur récupère le(s) texte(s) complet(s) → GLM écrit un mini-article de 120-200 mots → la passe de vérification le contrôle ligne à ligne contre les sources. Le format varie un peu selon la catégorie (actu = les faits ; ciné = le consensus et les désaccords ; culture = l'explication et l'anecdote).</p>
+</div>
