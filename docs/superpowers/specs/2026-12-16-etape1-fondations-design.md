@@ -68,20 +68,19 @@ src/
   logger.ts, auth.ts, rateLimit.ts
   db/                   schema.ts, migrations, un repo par table
   routes/               health
-  llm/                  interface Llm et client compatible OpenAI
-  factory/, scheduler/, learning/, web/   (étapes suivantes)
+  llm/, factory/, scheduler/, learning/, web/   (étapes suivantes)
 test/
-  fakeLlm.ts, helpers.ts
+  helpers.ts
 ```
 
 Contenu de l'étape 1 :
 
-- **Configuration** par variables d'environnement validées par zod ; le serveur refuse de démarrer si une valeur manque ou si le code d'accès vaut encore l'exemple. `.env.example` avec des valeurs factices : `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `ACCESS_TOKEN`, `PORT` (3001), `HOST`, `DB_PATH`, `LOG_LEVEL`.
+- **Configuration** par variables d'environnement validées par zod ; le serveur refuse de démarrer si une valeur manque ou si le code d'accès vaut encore l'exemple. `.env.example` avec des valeurs factices : `ACCESS_TOKEN`, `PORT` (3001), `HOST`, `DB_PATH`, `LOG_LEVEL`. Les variables du modèle (`LLM_*`) arrivent à l'étape 2, avec le premier code qui l'appelle.
 - **Journaux** bornés, sans secret ni contenu complet.
 - **Code d'accès** demandé sur toutes les routes (`Authorization: Bearer`), comparé à temps constant ; limitation de débit.
 - **SQLite** en WAL, fichier et fichiers annexes en `0600`, migrations Drizzle générées, suivies par Git et appliquées au démarrage. Première table : **`settings`**, une seule ligne : réserve de posts (80), seuil de relance (15), heure de la génération nocturne (5 h).
-- **Route `/health`** : version du serveur et état de la base, au format du schéma de `@splashy/shared`.
-- **Interface `Llm`** (génération d'une sortie structurée validée par zod) et **faux modèle** pour les tests ; le client réel compatible OpenAI est repris de Murphy. Le CI n'appelle jamais le vrai modèle.
+- **Route `/health`** : lit la base (`SELECT 1`) et répond `{ "status": "ok" }` au format du schéma de `@splashy/shared`, ou une erreur 503 si la base ne répond pas ; c'est aussi le contrôle de santé du conteneur.
+- L'**interface `Llm`**, le client compatible OpenAI repris de Murphy et le **faux modèle** des tests arrivent à l'étape 2, avec la fabrique qui les utilise : à l'étape 1, rien ne les appellerait (et Knip le refuserait).
 - **Dockerfile** repris de Murphy : image `node:24-slim` épinglée par empreinte, utilisateur non root, `npm`/`corepack`/`yarn` retirés, volume `/data`, contrôle de santé sur `/health`.
 
 Un seul processus sert l'API et, plus tard, le planificateur ; seule l'extraction HTML (étape 2) tournera dans un processus à part, comme dans Murphy.
@@ -91,6 +90,7 @@ Un seul processus sert l'API et, plus tard, le planificateur ; seule l'extractio
 Seulement ce que le serveur et l'appli doivent comprendre de la même façon, avec zod pour seule dépendance (ni React, ni Node) :
 
 - `health.ts` : schéma de la réponse de `/health` ;
+- `apiError.ts` : enveloppe des erreurs de l'API (`{ error: { code, message } }`) ;
 - `accessToken.ts` : règles du code d'accès (longueur minimale, valeur d'exemple refusée).
 
 Le catalogue des familles et des genres, les posts, les interactions et les réglages y entreront à leurs étapes.
@@ -138,7 +138,7 @@ Avant le premier push, le propriétaire choisit l'adresse e-mail des commits (ad
 Chaque étape démarre par une discussion avec le propriétaire, des maquettes s'il y a de l'interface et un découpage en issues validé.
 
 1. **Fondations** : ce document.
-2. **La fabrique, version actualité** : RSS de la liste blanche, lecteur de pages, rédaction et vérification par GLM, posts en base, génération lancée à la main.
+2. **La fabrique, version actualité** : interface `Llm`, client GLM et faux modèle, RSS de la liste blanche, lecteur de pages, rédaction et vérification par GLM, posts en base, génération lancée à la main.
 3. **Le fil** : fil plein écran, carte typographique, sources, liker / enregistrer / partager, menu ✕, Enregistrés.
 4. **Toutes les familles et les images** : SearXNG, Wikimedia, cinéma, sport, cartes « verre & image ».
 5. **Goûts et réservoir** : genres au premier lancement, Réglages, poids d'apprentissage, génération nocturne et vagues de journée.
@@ -147,7 +147,7 @@ Chaque étape démarre par une discussion avec le propriétaire, des maquettes s
 ## Tests
 
 - TDD strict : chaque comportement du serveur, de shared et de l'appli commence par un test qui échoue.
-- Serveur : `buildApp` testé par injection (`app.inject`), faux modèle, base SQLite temporaire.
+- Serveur : `buildApp` testé par injection (`app.inject`), base SQLite en mémoire ou temporaire.
 - Script de mise à jour : tests repris de Murphy (faux `docker`, faux `git`).
 - `pnpm check` vert en local, puis CI verte, avant chaque fusion ; revues par agents (bugs, sécurité, propreté).
 
