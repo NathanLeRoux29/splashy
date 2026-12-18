@@ -41,8 +41,14 @@ export async function startServer(
     });
     await app.listen({ host: config.host, port: config.port });
   } catch (error) {
-    await app?.close();
-    db.close();
+    // What went wrong first is what is reported: a failure to close must not hide it.
+    try {
+      await app?.close();
+    } catch {
+      // Nothing more to do: the database is closed next.
+    } finally {
+      db.close();
+    }
     throw error;
   }
   const { port } = app.server.address() as AddressInfo;
@@ -51,8 +57,11 @@ export async function startServer(
   return {
     port,
     stop: async () => {
-      await running.close();
-      db.close();
+      try {
+        await running.close();
+      } finally {
+        db.close();
+      }
     },
   };
 }

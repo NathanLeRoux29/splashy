@@ -1,10 +1,10 @@
 // Repris de Murphy (ae6a511:apps/server/test/helpers.ts), adapté à Splashy.
-import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { onTestFinished } from 'vitest';
 import { buildApp, type AppOptions, type LogStream } from '../src/app.js';
 import { loadConfig, type Config } from '../src/config.js';
 import { createDb, type Db } from '../src/db/client.js';
+import { MIGRATIONS_FOLDER } from '../src/migrations.js';
 
 export const TEST_TOKEN = 'a-very-long-access-token';
 
@@ -42,4 +42,4 @@ export async function buildTestApp(overrides: TestAppOverrides = {}): Promise<Te
 }
 
 /** The folder of the SQL migrations, shared by every test that opens a database. */
-export const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
+export const migrationsFolder = MIGRATIONS_FOLDER;

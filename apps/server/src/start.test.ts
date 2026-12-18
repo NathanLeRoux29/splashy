@@ -7,10 +7,35 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEST_TOKEN } from '../test/helpers.js';
-import type { AppOptions } from './app.js';
+import { buildApp, type AppOptions } from './app.js';
 import { ConfigError } from './config.js';
 import { MigrationsError } from './db/client.js';
 import { runServer, startServer, startupFailureMessage, type RunningServer } from './start.js';
+
+// `buildApp` stays the real one, unless a test makes the app it builds refuse to close.
+vi.mock('./app.js', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./app.js')>();
+  return { ...original, buildApp: vi.fn(original.buildApp) };
+});
+
+/** The next app built refuses to close, as an app whose hooks fail does. */
+function failNextClose(): void {
+  vi.mocked(buildApp).mockImplementationOnce(async (deps) => {
+    const app = await actualBuildApp(deps);
+    const close = app.close.bind(app);
+    vi.spyOn(app, 'close').mockImplementation((async () => {
+      await close();
+      throw new Error('close failed');
+    }) as never);
+    return app;
+  });
+}
+
+/** The real `buildApp`, under the mock. */
+async function actualBuildApp(deps: Parameters<typeof buildApp>[0]) {
+  const original = await vi.importActual<typeof import('./app.js')>('./app.js');
+  return original.buildApp(deps);
+}
 
 /** A promise settled from outside. */
 function deferred<T = void>() {
@@ -63,7 +88,8 @@ describe('startServer', { timeout: 20_000 }, () => {
   });
 
   afterEach(async () => {
-    for (const stop of stops.splice(0)) await stop();
+    // A stop may fail on purpose, and a server may already be stopped.
+    for (const stop of stops.splice(0)) await stop().catch(() => undefined);
     vi.restoreAllMocks();
     fs.chmodSync(dir, 0o700);
     fs.rmSync(dir, { recursive: true, force: true });
@@ -114,10 +140,43 @@ describe('startServer', { timeout: 20_000 }, () => {
 
   it('closes the database on stop, after the app', async () => {
     const close = vi.spyOn(Database.prototype, 'close');
+    const appClosed = vi.fn();
+    vi.mocked(buildApp).mockImplementationOnce(async (deps) => {
+      const app = await actualBuildApp(deps);
+      app.addHook('onClose', appClosed);
+      return app;
+    });
     const server = await start();
     expect(close).not.toHaveBeenCalled();
     await server.stop();
     expect(close).toHaveBeenCalledOnce();
+    expect(appClosed.mock.invocationCallOrder[0]).toBeLessThan(
+      close.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it('closes the database on stop even when closing the app fails', async () => {
+    const close = vi.spyOn(Database.prototype, 'close');
+    failNextClose();
+    const server = await start();
+    await expect(server.stop()).rejects.toThrow('close failed');
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('reports the error of listen, not the one of closing the app, and closes the database', async () => {
+    const taken: Server = createServer();
+    await new Promise<void>((resolve) => {
+      taken.listen(0, '127.0.0.1', resolve);
+    });
+    const { port } = taken.address() as AddressInfo;
+    const close = vi.spyOn(Database.prototype, 'close');
+    failNextClose();
+    try {
+      await expect(start({ PORT: String(port) })).rejects.toMatchObject({ code: 'EADDRINUSE' });
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      await new Promise((resolve) => taken.close(resolve));
+    }
   });
 
   it('fails with a French message when DB_PATH is not a SQLite database', async () => {

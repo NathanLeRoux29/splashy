@@ -40,21 +40,31 @@ function chmodIfPresent(file: string, mode: number): void {
 
 export function createDb(dbPath: string, options: CreateDbOptions): Db {
   if (dbPath !== ':memory:') {
+    // The folder is created private (0700 survives any umask, which only removes bits). An existing
+    // folder is the owner's: never changed.
     fs.mkdirSync(path.dirname(dbPath), { recursive: true, mode: 0o700 });
+    // Created private from the start: the mode only applies to a new file, so the base is never
+    // readable by others, not even until the chmod below, which covers an existing file.
+    fs.closeSync(fs.openSync(dbPath, 'a', 0o600));
   }
   const sqlite = new Database(dbPath);
-  if (dbPath !== ':memory:') {
-    fs.chmodSync(dbPath, 0o600);
-    // SQLite creates the -wal and -shm files with the mode of the base, but keeps those a hard
-    // stop left behind as they are: they hold recent writes, so they get the same mode. They lie
-    // next to the real file when DB_PATH is a symbolic link.
-    const realPath = fs.realpathSync(dbPath);
-    for (const file of [`${realPath}-wal`, `${realPath}-shm`]) chmodIfPresent(file, 0o600);
+  try {
+    if (dbPath !== ':memory:') {
+      fs.chmodSync(dbPath, 0o600);
+      // SQLite creates the -wal and -shm files with the mode of the base, but keeps those a hard
+      // stop left behind as they are: they hold recent writes, so they get the same mode. They lie
+      // next to the real file when DB_PATH is a symbolic link.
+      const realPath = fs.realpathSync(dbPath);
+      for (const file of [`${realPath}-wal`, `${realPath}-shm`]) chmodIfPresent(file, 0o600);
+    }
+    sqlite.pragma('journal_mode = WAL');
+    sqlite.pragma('foreign_keys = ON');
+    // Deleted content is overwritten: an erased row does not stay in the file.
+    sqlite.pragma('secure_delete = ON');
+  } catch (error) {
+    sqlite.close();
+    throw error;
   }
-  sqlite.pragma('journal_mode = WAL');
-  sqlite.pragma('foreign_keys = ON');
-  // Deleted content is overwritten: an erased row does not stay in the file.
-  sqlite.pragma('secure_delete = ON');
   const db = drizzle(sqlite, { schema });
   try {
     migrate(db, { migrationsFolder: options.migrationsFolder });

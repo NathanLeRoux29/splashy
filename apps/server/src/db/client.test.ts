@@ -86,6 +86,37 @@ describe('createDb', { timeout: 20_000 }, () => {
     expect(failure.cause).toBeUndefined();
   });
 
+  it.skipIf(process.platform === 'win32')(
+    'creates the file private from the start, not readable by others before a chmod',
+    () => {
+      // Without any chmod, under a permissive umask: the mode must come from the creation.
+      const previous = process.umask(0o022);
+      vi.spyOn(fs, 'chmodSync').mockImplementation(() => undefined);
+      try {
+        const file = path.join(dir, 'splashy.sqlite');
+        createDb(file, { migrationsFolder }).close();
+        expect(fs.statSync(file).mode & 0o777).toBe(0o600);
+      } finally {
+        process.umask(previous);
+      }
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')(
+    'closes the handle when the chmod of the base is refused',
+    () => {
+      const file = path.join(dir, 'splashy.sqlite');
+      vi.spyOn(fs, 'chmodSync').mockImplementation(() => {
+        throw Object.assign(new Error('EPERM: chmod'), { code: 'EPERM', syscall: 'chmod' });
+      });
+      const close = vi.spyOn(Database.prototype, 'close');
+      expect(() => createDb(file, { migrationsFolder })).toThrow(
+        expect.objectContaining({ code: 'EPERM' }),
+      );
+      expect(close).toHaveBeenCalledOnce();
+    },
+  );
+
   it.skipIf(process.platform === 'win32')('restricts permissions of the folder and file', () => {
     const folder = path.join(dir, 'private');
     const file = path.join(folder, 'splashy.sqlite');
