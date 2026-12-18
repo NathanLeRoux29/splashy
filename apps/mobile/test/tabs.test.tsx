@@ -1,4 +1,4 @@
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { renderRouter, screen, within } from 'expo-router/testing-library';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Feed from '../src/app/(tabs)/index';
@@ -16,10 +16,10 @@ describe('tabs', () => {
       },
       { initialUrl: '/' },
     );
-    // React Navigation draws each tab as a button labelled « <title>, tab, <n> of 3 ».
-    expect(screen.getByRole('button', { name: 'Fil, tab, 1 of 3' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Enregistrés, tab, 2 of 3' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Réglages, tab, 3 of 3' })).toBeTruthy();
+    // Found by testID, not by React Navigation's English accessibility labels.
+    expect(within(screen.getByTestId('tab-feed')).getByText('Fil')).toBeTruthy();
+    expect(within(screen.getByTestId('tab-saved')).getByText('Enregistrés')).toBeTruthy();
+    expect(within(screen.getByTestId('tab-settings')).getByText('Réglages')).toBeTruthy();
     expect(screen.getByText('Bientôt tes premiers posts')).toBeTruthy();
   });
 });

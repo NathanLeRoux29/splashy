@@ -46,9 +46,9 @@ describe('no sign or emoji drawn as an icon', () => {
       { initialUrl: '/' },
     );
     expectNoIconSign();
-    await fireEvent.press(screen.getByRole('button', { name: 'Enregistrés, tab, 2 of 3' }));
+    await fireEvent.press(screen.getByTestId('tab-saved'));
     expectNoIconSign();
-    await fireEvent.press(screen.getByRole('button', { name: 'Réglages, tab, 3 of 3' }));
+    await fireEvent.press(screen.getByTestId('tab-settings'));
     expectNoIconSign();
   });
 });

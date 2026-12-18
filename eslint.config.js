@@ -51,7 +51,7 @@ export default defineConfig([
   {
     files: ['apps/mobile/**/*.{ts,tsx}'],
     // Les icônes Lucide sont importées chacune par son chemin (src/components/icons.ts) : l'index
-    // du paquet embarque toutes les icônes dans le bundle, Metro n'élague pas (issue #273). Les
+    // du paquet embarque toutes les icônes dans le bundle, Metro n'élague pas. Les
     // types, eux, peuvent venir de l'index : un `import type` est effacé.
     rules: {
       'no-restricted-imports': [

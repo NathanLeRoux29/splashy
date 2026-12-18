@@ -37,6 +37,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          tabBarButtonTestID: 'tab-feed',
           title: 'Fil',
           tabBarIcon: tabIcon(Newspaper),
         }}
@@ -44,6 +45,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="saved"
         options={{
+          tabBarButtonTestID: 'tab-saved',
           title: 'Enregistrés',
           tabBarIcon: tabIcon(Bookmark),
         }}
@@ -51,6 +53,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="settings"
         options={{
+          tabBarButtonTestID: 'tab-settings',
           title: 'Réglages',
           tabBarIcon: tabIcon(Settings),
         }}

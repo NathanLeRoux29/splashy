@@ -46,5 +46,5 @@ overrides:
   # css-select, chargé seulement par l'entrée `react-native-svg/css`, que l'appli n'importe pas.
   'css-what@6': ^8.1.0
   # Pair automatique de @react-native/community-cli-plugin : aligné sur la version de react-native
-  # (`pnpm peers check` refuse 0.89 pour react-native 0.88.1).
+  # (`pnpm peers check` refuse 0.89 pour react-native 0.88.1). À retirer au prochain changement de SDK Expo.
   '@react-native/metro-config': 0.88.1

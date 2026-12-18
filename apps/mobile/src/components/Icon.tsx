@@ -22,7 +22,7 @@ export interface IconProps {
 }
 
 /**
- * One Lucide icon (issue #273), decorative: screen readers skip it, the pressable around it says
+ * One Lucide icon, decorative: screen readers skip it, the pressable around it says
  * what it does. Size and color come from the call, the stroke from the theme.
  */
 export function Icon({
