@@ -1,0 +1,23 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+allowBuilds:
+  # Binaires précompilés : aucun script d'installation nécessaire.
+  esbuild: false
+  lefthook: false
+strictDepBuilds: true
+# Une version n'est installée que 7 jours après sa publication, comme le délai de Dependabot.
+minimumReleaseAge: 10080
+blockExoticSubdeps: true
+# Les paquets qui proposent des « skills » pour agents sont refusés : une dépendance ne donne pas
+# d'instructions aux agents.
+permissions:
+  tsdown:
+    skills: false
+trustPolicy: no-downgrade
+catalog:
+  zod: ^4.6.7
+  typescript: ~6.0.3
+  vitest: ^5.1.2
+  '@vitest/coverage-v8': ^5.1.2
+  '@types/node': ^24.10.0
