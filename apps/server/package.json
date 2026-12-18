@@ -12,18 +12,23 @@
     "build": "tsdown",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "dev": "tsx watch --env-file=.env src/server.ts",
+    "db:generate": "drizzle-kit generate",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@fastify/rate-limit": "^11.3.0",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@splashy/shared": "workspace:*",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "drizzle-kit": "^0.31.11",
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "catalog:",

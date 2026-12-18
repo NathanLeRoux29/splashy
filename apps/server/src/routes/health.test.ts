@@ -11,6 +11,16 @@ describe('GET /health', () => {
     expect(healthResponseSchema.parse(response.json())).toEqual({ status: 'ok' });
   });
 
+  it('answers 503 when the database no longer answers', async () => {
+    const { app, db, authHeaders } = await buildTestApp();
+    db.close();
+    const response = await app.inject({ method: 'GET', url: '/health', headers: authHeaders });
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      error: { code: 'unavailable', message: 'La base de données ne répond pas.' },
+    });
+  });
+
   it('refuses a request without the access code', async () => {
     const { app } = await buildTestApp();
     const response = await app.inject({ method: 'GET', url: '/health' });

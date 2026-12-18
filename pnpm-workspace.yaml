@@ -4,6 +4,8 @@ packages:
 allowBuilds:
   # Binaires précompilés : aucun script d'installation nécessaire.
   esbuild: false
+  # module natif : télécharge ou compile son binaire à l'installation
+  better-sqlite3: true
   lefthook: false
 strictDepBuilds: true
 # Une version n'est installée que 7 jours après sa publication, comme le délai de Dependabot.
@@ -21,3 +23,7 @@ catalog:
   vitest: ^5.1.2
   '@vitest/coverage-v8': ^5.1.2
   '@types/node': ^24.10.0
+overrides:
+  # GHSA-67mh-4wv8-2f99 (esbuild ≤ 0.24.2, serveur de dev ouvert aux autres sites) : esbuild 0.18
+  # n'arrive que par @esbuild-kit/core-utils, via drizzle-kit (outil de génération des migrations).
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
