@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Splashy",
+    "slug": "splashy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "splashy",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
+    "android": {
+      "package": "dev.splashy.app",
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "updates": { "enabled": false },
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "backgroundColor": "#000000" }],
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }],
+      "expo-font",
+      "expo-status-bar"
+    ],
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
+  }
+}

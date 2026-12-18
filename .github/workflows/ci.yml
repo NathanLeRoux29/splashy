@@ -14,9 +14,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Le contrôle obligatoire `quality` réunit des jobs lancés en parallèle, chacun sur sa machine :
-# `vérifications` (format, lint, types, Knip, secretlint…) et le morceau de `tests` (le serveur et
-# les autres paquets : tests, couverture, performance du serveur — le morceau de l'appli arrivera
-# avec l'appli), plus SonarCloud quand il est configuré. Il échoue si l'un d'eux échoue, est annulé
+# `vérifications` (format, lint, types, Knip, secretlint…) et les deux morceaux de `tests` (l'appli
+# avec Jest ; le serveur et les autres paquets avec Vitest : tests, couverture, performance du
+# serveur), plus SonarCloud quand il est configuré. Il échoue si l'un d'eux échoue, est annulé
 # ou n'a pas tourné.
 #
 # Sur une PR, le commit vérifié est la fusion de la PR dans sa base : son premier parent (HEAD^1) est
@@ -66,8 +66,8 @@ jobs:
         run: pnpm knip
       - run: pnpm secretlint
 
-  # Un seul morceau pour l'instant : le serveur, shared et tout nouveau paquet (Vitest). Le morceau
-  # de l'appli (Jest) rejoindra la matrix avec l'appli.
+  # Deux morceaux sur deux machines : l'appli (Jest) et le reste (Vitest : serveur, shared et tout
+  # nouveau paquet). Ils tournaient l'un après l'autre sur la même machine.
   tests:
     name: tests (${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -75,7 +75,7 @@ jobs:
       # Chaque morceau va au bout : un échec ne cache pas les résultats de l'autre.
       fail-fast: false
       matrix:
-        part: [serveur]
+        part: [appli, serveur]
     env:
       PART: ${{ matrix.part }}
       SONAR_ENABLED: ${{ secrets.SONAR_TOKEN != '' }}
@@ -97,7 +97,7 @@ jobs:
       # dont le script relancerait tout). Tout tourne sur dev et main, et dès qu'un fichier hors des
       # paquets et de docs/ change (Markdown à part) : racine, pnpm-lock.yaml, pnpm-workspace.yaml,
       # configs partagées, workflows. Chaque morceau garde ensuite ses paquets : @splashy/mobile pour
-      # l'appli (quand le morceau existera), tous les autres pour le serveur.
+      # l'appli, tous les autres pour le serveur.
       - name: Paquets à tester
         id: scope
         env:
@@ -132,8 +132,19 @@ jobs:
           fi
           echo "Paquets du morceau « $PART » : ${packages:-aucun}"
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
-      # Un paquet à la fois : Vitest prend déjà tous les processeurs. Lancés ensemble, ils se les
-      # disputaient, et des tests du serveur passaient de 0,1 s à plus de 10 s.
+      # Cache de transformation de Jest (le code de l'appli et des modules React Native compilé par
+      # Babel). Jest le relit d'après le contenu de chaque fichier et sa configuration : une entrée
+      # périmée n'est jamais utilisée. Enregistré seulement sur dev et main, lu par les PR.
+      - name: Cache de Jest (lecture)
+        id: jest-cache
+        if: matrix.part == 'appli' && steps.scope.outputs.packages != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: jest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/jest.config.js') }}
+          restore-keys: jest-${{ runner.os }}-
+      # Un paquet à la fois : Vitest et Jest prennent déjà chacun tous les processeurs. Lancés
+      # ensemble, ils se les disputaient, et des tests du serveur passaient de 0,1 s à plus de 10 s.
       # `--no-bail` : un paquet en échec n'empêche pas les suivants de tourner et de donner leurs
       # résultats ; l'étape échoue quand même à la fin.
       - name: Tests et couverture
@@ -143,7 +154,8 @@ jobs:
           echo "Processeurs : $(nproc)"
           if [ -z "$PACKAGES" ]; then echo 'Aucun paquet à tester dans ce morceau.'; exit 0; fi
           filters=(); for p in $PACKAGES; do filters+=(--filter "$p"); done
-          pnpm "${filters[@]}" --workspace-concurrency=1 --no-bail run test:coverage
+          extra=(); if [ "$PART" = appli ]; then extra=(--cacheDirectory "$RUNNER_TEMP/jest-cache"); fi
+          pnpm "${filters[@]}" --workspace-concurrency=1 --no-bail run test:coverage "${extra[@]}"
       - name: Performance du serveur
         if: matrix.part == 'serveur'
         env:
@@ -152,6 +164,12 @@ jobs:
           if [ -z "$PACKAGES" ]; then echo 'Aucun paquet à mesurer.'; exit 0; fi
           filters=(); for p in $PACKAGES; do filters+=(--filter "$p"); done
           pnpm "${filters[@]}" run --if-present perf
+      - name: Cache de Jest (enregistrement)
+        if: github.event_name != 'pull_request' && matrix.part == 'appli' && steps.jest-cache.outcome == 'success' && steps.jest-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/jest-cache
+          key: ${{ steps.jest-cache.outputs.cache-primary-key }}
       # sonar-project.properties garde les chemins depuis la racine du dépôt (apps/…/coverage/…),
       # même quand un morceau n'a qu'un seul fichier de couverture.
       - name: Couverture pour SonarCloud
