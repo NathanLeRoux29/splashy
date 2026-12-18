@@ -107,6 +107,8 @@ export function runServer(start: () => Promise<RunningServer>, io: ProcessIo): (
         exit(0);
       },
       () => {
+        // A fixed message: the raw error could hold a path or a value of the config.
+        io.writeError("Arrêt impossible : le serveur ne s'est pas arrêté proprement.");
         exit(1);
       },
     );

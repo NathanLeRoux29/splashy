@@ -114,6 +114,29 @@ describe('buildLoggerOptions', () => {
   });
 });
 
+describe('error logging', () => {
+  it('never copies the message of an error into the log message', async () => {
+    const lines: string[] = [];
+    const { app, authHeaders } = await buildTestApp({
+      logLevel: 'info',
+      loggerStream: { write: (line: string) => lines.push(line) },
+    });
+    await app.register((instance, _options, done) => {
+      instance.get('/boom', () => {
+        throw new Error('secret-interne');
+      });
+      done();
+    });
+    const response = await app.inject({ method: 'GET', url: '/boom', headers: authHeaders });
+    expect(response.statusCode).toBe(500);
+    const failed = lines
+      .map((line) => JSON.parse(line) as { msg?: string })
+      .find((entry) => entry.msg === 'request failed');
+    expect(failed?.msg).toBe('request failed');
+    expect(failed?.msg).not.toContain('secret-interne');
+  });
+});
+
 describe('log privacy', () => {
   const WRONG_CODE = 'wrong-code-value-123';
 
@@ -140,7 +163,7 @@ describe('log privacy', () => {
 
     await app.close();
     const output = lines.join('');
-    expect(output).not.toBe('');
+    expect(output).toContain('"path":"/unknown"');
     for (const forbidden of [TEST_TOKEN, WRONG_CODE, 'secret', 'frag']) {
       expect(output, forbidden).not.toContain(forbidden);
     }

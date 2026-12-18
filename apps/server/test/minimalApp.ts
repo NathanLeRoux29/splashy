@@ -7,7 +7,7 @@ import { registerRateLimit } from '../src/rateLimit.js';
 export const TOKEN = 'a-very-long-access-token';
 export const AUTH = { authorization: `Bearer ${TOKEN}` };
 
-export interface AppOptions {
+export interface MinimalAppOptions {
   max?: number;
   bodyLimit?: number;
   maxParamLength?: number;
@@ -15,7 +15,7 @@ export interface AppOptions {
   logLines?: string[];
 }
 
-export function fastifyOptions(options: AppOptions) {
+export function fastifyOptions(options: MinimalAppOptions) {
   const lines = options.logLines;
   return {
     logger:
@@ -60,7 +60,7 @@ export const routes: FastifyPluginCallback = (app, _opts, done) => {
 };
 
 /** Minimal app wired by hand, in the mandatory order. */
-export async function buildMinimalApp(options: AppOptions = {}): Promise<FastifyInstance> {
+export async function buildMinimalApp(options: MinimalAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify(fastifyOptions(options));
   registerErrorHandler(app);
   await registerRateLimit(app, { max: options.max ?? 1000 });

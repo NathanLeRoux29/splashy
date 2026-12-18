@@ -189,6 +189,9 @@ describe('runServer', () => {
     await vi.waitFor(() => {
       expect(out.exit).toHaveBeenCalledExactlyOnceWith(1);
     });
+    expect(out.writeError).toHaveBeenCalledExactlyOnceWith(
+      "Arrêt impossible : le serveur ne s'est pas arrêté proprement.",
+    );
   });
 
   it('exits at once with 1 on a second signal, and only once', async () => {

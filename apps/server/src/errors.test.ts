@@ -55,11 +55,11 @@ describe('error handler', () => {
     app = Fastify();
     registerErrorHandler(app);
     app.get('/x', () => {
-      throw new AppError(503, 'unavailable', 'Déjà là.');
+      throw new AppError(503, 'unavailable', 'Indisponible.');
     });
     const res = await app.inject({ method: 'GET', url: '/x' });
     expect(res.statusCode).toBe(503);
-    expect(envelope(res.body, 'unavailable').message).toBe('Déjà là.');
+    expect(envelope(res.body, 'unavailable').message).toBe('Indisponible.');
   });
 
   it('hides unexpected errors and logs the original', async () => {
