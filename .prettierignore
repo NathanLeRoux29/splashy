@@ -4,3 +4,5 @@ dist/
 .expo/
 docs/
 apps/server/drizzle/
+# Copies de travail des agents (.claude/worktrees/), déjà vérifiées par leur PR.
+.claude/
