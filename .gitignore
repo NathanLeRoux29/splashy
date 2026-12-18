@@ -1,0 +1,46 @@
+node_modules/
+dist/
+coverage/
+.expo/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+.kotlin/
+*.orig.*
+*.apk
+*.aab
+*.ipa
+/apps/mobile/android/
+/apps/mobile/ios/
+*.tsbuildinfo
+.eslintcache
+*.log
+.DS_Store
+.vscode/
+.idea/
+*.swp
+.claude/settings.local.json
+# Copies de travail et fichiers temporaires des agents : jamais suivis, jamais vérifiés
+.claude/worktrees/
+.claude/tmp/
+
+# Secrets et données locales : ne jamais committer
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.sqlite3
+*.db
+*.db-*
+# Le dossier des données locales du serveur
+/apps/server/data/
+credentials.json
+google-services.json
+GoogleService-Info.plist
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
