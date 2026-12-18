@@ -16,6 +16,7 @@ import {
   rateLimited,
   registerErrorHandler,
   unauthorized,
+  unavailable,
 } from './errors.js';
 
 let app: FastifyInstance | undefined;
@@ -44,6 +45,7 @@ describe('factories', () => {
     [unauthorized(), 401, 'unauthorized', "Code d'accès incorrect."],
     [notFound('x'), 404, 'not_found', 'x'],
     [rateLimited(), 429, 'rate_limited', 'Trop de requêtes. Réessaie dans un instant.'],
+    [unavailable('x'), 503, 'unavailable', 'x'],
   ])('builds %o', (error, statusCode, code, message) => {
     expect(error).toBeInstanceOf(AppError);
     expect(error).toMatchObject({ statusCode, code, message });

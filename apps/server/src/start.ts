@@ -1,12 +1,15 @@
 // Repris de Murphy (ae6a511:apps/server/src/start.ts), adapté à Splashy.
 import type { AddressInfo } from 'node:net';
+import type { FastifyInstance } from 'fastify';
 import { buildApp, type AppOptions, type LogStream } from './app.js';
 import { ConfigError, loadConfig } from './config.js';
+import { createDb, MigrationsError } from './db/client.js';
+import { MIGRATIONS_FOLDER } from './migrations.js';
 
 export interface RunningServer {
   /** The port listened on: the one the system chose when `PORT` is 0. */
   port: number;
-  /** Closes the app. */
+  /** Closes the app, then the database. */
   stop(): Promise<void>;
 }
 
@@ -18,36 +21,50 @@ export interface StartOptions {
 }
 
 /**
- * Loads the config from `env`, then starts listening. Throws a `ConfigError`
- * before opening anything when the config is invalid; on any later failure,
- * what was opened is closed again.
+ * Loads the config from `env`, opens the database, then starts listening.
+ * Throws a `ConfigError` before touching anything when the config is invalid;
+ * on any later failure, what was opened is closed again.
  */
 export async function startServer(
   env: NodeJS.ProcessEnv,
   options: StartOptions = {},
 ): Promise<RunningServer> {
   const config = loadConfig(env);
-  const app = await buildApp({
-    config,
-    ...(options.loggerStream === undefined ? {} : { loggerStream: options.loggerStream }),
-    ...(options.options === undefined ? {} : { options: options.options }),
-  });
+  const db = createDb(config.dbPath, { migrationsFolder: MIGRATIONS_FOLDER });
+  let app: FastifyInstance | undefined;
   try {
+    app = await buildApp({
+      config,
+      db,
+      ...(options.loggerStream === undefined ? {} : { loggerStream: options.loggerStream }),
+      ...(options.options === undefined ? {} : { options: options.options }),
+    });
     await app.listen({ host: config.host, port: config.port });
   } catch (error) {
-    await app.close();
+    await app?.close();
+    db.close();
     throw error;
   }
   const { port } = app.server.address() as AddressInfo;
   app.log.info({ port }, 'server ready');
+  const running = app;
   return {
     port,
-    stop: () => app.close(),
+    stop: async () => {
+      await running.close();
+      db.close();
+    },
   };
 }
 
 const CODE_MESSAGES: Record<string, string> = {
   EADDRINUSE: "Le port demandé est déjà utilisé : choisis un autre PORT ou arrête l'autre serveur.",
+  EPERM:
+    "Permission refusée sur la base : le fichier de DB_PATH et son dossier doivent appartenir à l'utilisateur qui lance le serveur.",
+  ENOENT: 'Fichier ou dossier introuvable : vérifie DB_PATH.',
+  SQLITE_NOTADB: "Le fichier de DB_PATH n'est pas une base SQLite valide.",
+  SQLITE_CANTOPEN:
+    "La base ne peut pas être ouverte : vérifie que le dossier de DB_PATH existe et que l'utilisateur qui lance le serveur peut y écrire.",
   ENOTFOUND: "Adresse d'écoute invalide : vérifie HOST.",
   EADDRNOTAVAIL: "Adresse d'écoute invalide : vérifie HOST.",
 };
@@ -60,13 +77,18 @@ const SAFE_CODE = /^[A-Z][A-Z0-9_]*$/;
  */
 export function startupFailureMessage(error: unknown): string {
   if (error instanceof ConfigError) return error.message;
+  if (error instanceof MigrationsError) {
+    return 'Migrations introuvables ou invalides : le dossier drizzle doit accompagner dist/server.js.';
+  }
   const { code, syscall } = (typeof error === 'object' && error !== null ? error : {}) as {
     code?: unknown;
     syscall?: unknown;
   };
   if (typeof code !== 'string') return 'Démarrage impossible : erreur inattendue.';
-  if (code === 'EACCES' && syscall === 'listen') {
-    return 'Accès refusé au port demandé : un port inférieur à 1024 demande des droits, choisis un autre PORT.';
+  if (code === 'EACCES') {
+    return syscall === 'listen'
+      ? 'Accès refusé au port demandé : un port inférieur à 1024 demande des droits, choisis un autre PORT.'
+      : 'Accès refusé au dossier ou au fichier de la base : vérifie les droits sur DB_PATH.';
   }
   const known = CODE_MESSAGES[code];
   if (known !== undefined) return known;

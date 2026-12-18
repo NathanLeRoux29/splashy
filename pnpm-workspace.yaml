@@ -4,6 +4,8 @@ packages:
 allowBuilds:
   # Binaires précompilés : aucun script d'installation nécessaire.
   esbuild: false
+  # module natif : télécharge ou compile son binaire à l'installation
+  better-sqlite3: true
   lefthook: false
 strictDepBuilds: true
 # Une version n'est installée que 7 jours après sa publication, comme le délai de Dependabot.

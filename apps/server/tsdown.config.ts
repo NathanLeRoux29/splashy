@@ -19,6 +19,8 @@ export default defineConfig({
   deps: {
     // The workspace package is shipped as TypeScript sources: it must be bundled.
     alwaysBundle: ['@splashy/shared'],
+    // Module natif : jamais empaqueté.
+    neverBundle: ['better-sqlite3'],
     // Nothing else from node_modules is bundled: every import left is a runtime dependency.
     onlyBundle: [],
   },

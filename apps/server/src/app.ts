@@ -2,6 +2,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
 import { registerCore } from './core.js';
+import type { Db } from './db/client.js';
 import { clientErrorHandler, frameworkErrorHandler } from './errors.js';
 import { acceptEmptyJsonBody } from './jsonBody.js';
 import { buildLoggerOptions } from './logger.js';
@@ -18,6 +19,8 @@ export interface AppOptions {
 
 export interface AppDeps {
   config: Config;
+  /** Owned by the caller: `buildApp` never closes it. */
+  db: Db;
   options?: Partial<AppOptions>;
   loggerStream?: LogStream;
 }
@@ -55,6 +58,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     accessToken: deps.config.accessToken,
   });
   acceptEmptyJsonBody(app);
-  await app.register(healthRoutes);
+  await app.register(healthRoutes, { db: deps.db });
   return app;
 }

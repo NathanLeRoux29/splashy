@@ -1,12 +1,15 @@
 // Repris de Murphy (ae6a511:apps/server/src/start.test.ts), adapté à Splashy.
+import fs from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import Database from 'better-sqlite3';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEST_TOKEN } from '../test/helpers.js';
 import type { AppOptions } from './app.js';
 import { ConfigError } from './config.js';
+import { MigrationsError } from './db/client.js';
 import { runServer, startServer, startupFailureMessage, type RunningServer } from './start.js';
 
 /** A promise settled from outside. */
@@ -25,6 +28,8 @@ const HOME_PATH = path.join(os.homedir(), 'secret-folder', 'splashy.sqlite');
 // Each test starts the real server on a socket: well under a second on a laptop, seconds on a
 // loaded CI runner. 20 s spares them the default 5 s.
 describe('startServer', { timeout: 20_000 }, () => {
+  let dir: string;
+  let dbPath: string;
   let lines: string[] = [];
   const stops: (() => Promise<unknown>)[] = [];
 
@@ -33,6 +38,7 @@ describe('startServer', { timeout: 20_000 }, () => {
       ACCESS_TOKEN: TEST_TOKEN,
       HOST: '127.0.0.1',
       PORT: '0',
+      DB_PATH: dbPath,
       LOG_LEVEL: 'info',
       ...overrides,
     };
@@ -51,8 +57,16 @@ describe('startServer', { timeout: 20_000 }, () => {
     return server;
   }
 
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'splashy-start-'));
+    dbPath = path.join(dir, 'data', 'splashy.sqlite');
+  });
+
   afterEach(async () => {
     for (const stop of stops.splice(0)) await stop();
+    vi.restoreAllMocks();
+    fs.chmodSync(dir, 0o700);
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('listens on the port the system chose, answers /health, and logs it', async () => {
@@ -63,6 +77,7 @@ describe('startServer', { timeout: 20_000 }, () => {
     const health = await fetch(`http://127.0.0.1:${String(server.port)}/health`, { headers });
     expect(health.status).toBe(200);
     expect(await health.json()).toEqual({ status: 'ok' });
+    expect(fs.statSync(dbPath).mode & 0o777).toBe(0o600);
 
     const ready = lines
       .map((line) => JSON.parse(line) as { msg?: string; port?: number })
@@ -79,7 +94,51 @@ describe('startServer', { timeout: 20_000 }, () => {
   it('fails with a ConfigError before opening anything when the config is invalid', async () => {
     await expect(start({ ACCESS_TOKEN: undefined })).rejects.toThrow(ConfigError);
     expect(lines).toEqual([]);
+    expect(fs.existsSync(dbPath)).toBe(false);
   });
+
+  it('closes the database when the port is already taken', async () => {
+    const taken: Server = createServer();
+    await new Promise<void>((resolve) => {
+      taken.listen(0, '127.0.0.1', resolve);
+    });
+    const { port } = taken.address() as AddressInfo;
+    const close = vi.spyOn(Database.prototype, 'close');
+    try {
+      await expect(start({ PORT: String(port) })).rejects.toMatchObject({ code: 'EADDRINUSE' });
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      await new Promise((resolve) => taken.close(resolve));
+    }
+  });
+
+  it('closes the database on stop, after the app', async () => {
+    const close = vi.spyOn(Database.prototype, 'close');
+    const server = await start();
+    expect(close).not.toHaveBeenCalled();
+    await server.stop();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('fails with a French message when DB_PATH is not a SQLite database', async () => {
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    fs.writeFileSync(dbPath, 'this is not a database, but a long enough text file '.repeat(20));
+    const failure: unknown = await start().catch((error: unknown) => error);
+    expect(startupFailureMessage(failure)).toBe(
+      "Le fichier de DB_PATH n'est pas une base SQLite valide.",
+    );
+  });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'fails with a French message when the database folder cannot be created',
+    async () => {
+      fs.chmodSync(dir, 0o500);
+      const failure: unknown = await start().catch((error: unknown) => error);
+      expect(startupFailureMessage(failure)).toBe(
+        'Accès refusé au dossier ou au fichier de la base : vérifie les droits sur DB_PATH.',
+      );
+    },
+  );
 
   it('fails with a French message when the port is already taken', async () => {
     const taken: Server = createServer();
@@ -124,7 +183,33 @@ describe('startupFailureMessage', () => {
       message:
         'Accès refusé au port demandé : un port inférieur à 1024 demande des droits, choisis un autre PORT.',
     },
-    { error: failure('EACCES', 'mkdir'), message: 'Démarrage impossible (code EACCES).' },
+    {
+      error: failure('EACCES', 'mkdir'),
+      message: 'Accès refusé au dossier ou au fichier de la base : vérifie les droits sur DB_PATH.',
+    },
+    {
+      error: failure('EPERM', 'chmod'),
+      message:
+        "Permission refusée sur la base : le fichier de DB_PATH et son dossier doivent appartenir à l'utilisateur qui lance le serveur.",
+    },
+    {
+      error: failure('ENOENT', 'open'),
+      message: 'Fichier ou dossier introuvable : vérifie DB_PATH.',
+    },
+    {
+      error: new MigrationsError(path.join(os.homedir(), 'drizzle')),
+      message:
+        'Migrations introuvables ou invalides : le dossier drizzle doit accompagner dist/server.js.',
+    },
+    {
+      error: failure('SQLITE_NOTADB'),
+      message: "Le fichier de DB_PATH n'est pas une base SQLite valide.",
+    },
+    {
+      error: failure('SQLITE_CANTOPEN'),
+      message:
+        "La base ne peut pas être ouverte : vérifie que le dossier de DB_PATH existe et que l'utilisateur qui lance le serveur peut y écrire.",
+    },
     {
       error: failure('ENOTFOUND', 'getaddrinfo'),
       message: "Adresse d'écoute invalide : vérifie HOST.",
@@ -250,24 +335,37 @@ describe('runServer', () => {
 
   // The real server starts, then stops: well under a second on a laptop, over 10 s on a loaded CI
   // runner. 15 s to wait for the exit, 20 s for the test, rather than 1 s and 5 s by default.
-  it('stops the real server on a signal received during startup', { timeout: 20_000 }, async () => {
-    const out = io();
-    const onSignal = runServer(
-      () =>
-        startServer({
-          ACCESS_TOKEN: TEST_TOKEN,
-          HOST: '127.0.0.1',
-          PORT: '0',
-          LOG_LEVEL: 'silent',
-        }),
-      out,
-    );
-    onSignal();
-    await vi.waitFor(
-      () => {
-        expect(out.exit).toHaveBeenCalledExactlyOnceWith(0);
-      },
-      { timeout: 15_000 },
-    );
-  });
+  it(
+    'closes the real server and its database on a signal received during startup',
+    { timeout: 20_000 },
+    async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'splashy-run-'));
+      const close = vi.spyOn(Database.prototype, 'close');
+      try {
+        const out = io();
+        const onSignal = runServer(
+          () =>
+            startServer({
+              ACCESS_TOKEN: TEST_TOKEN,
+              HOST: '127.0.0.1',
+              PORT: '0',
+              DB_PATH: path.join(dir, 'splashy.sqlite'),
+              LOG_LEVEL: 'silent',
+            }),
+          out,
+        );
+        onSignal();
+        await vi.waitFor(
+          () => {
+            expect(out.exit).toHaveBeenCalledExactlyOnceWith(0);
+          },
+          { timeout: 15_000 },
+        );
+        expect(close).toHaveBeenCalledOnce();
+      } finally {
+        close.mockRestore();
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 });
