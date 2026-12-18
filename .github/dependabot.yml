@@ -1,0 +1,51 @@
+# Repris de Murphy (ae6a511:.github/dependabot.yml), adapté à Splashy.
+version: 2
+updates:
+  # Les PR Dependabot visent la branche par défaut (dev), comme les autres PR (voir CONTRIBUTING.md).
+  # Pas de target-branch : avec cette clé, les mises à jour de sécurité ignoreraient ignore, groups, labels…
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels: ['dependencies']
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: ['minor', 'patch']
+    ignore:
+      # typescript-eslint ne supporte pas encore TypeScript 7
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Les types de Node suivent la version majeure de Node fixée par .nvmrc (24)
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Appli mobile : ces paquets suivent le SDK Expo et ne se mettent à jour qu'avec
+      # `npx expo install --fix`, à chaque nouveau SDK. Sinon, leurs versions ne correspondent plus au SDK.
+      - dependency-name: expo
+      - dependency-name: 'expo-*'
+      - dependency-name: '@expo/*'
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-native
+      # À restreindre dès qu'un paquet react-native-* non géré par Expo arrive.
+      - dependency-name: 'react-native-*'
+      - dependency-name: '@shopify/flash-list'
+      - dependency-name: jest-expo
+      - dependency-name: '@types/react'
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels: ['dependencies', 'ci']
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']
