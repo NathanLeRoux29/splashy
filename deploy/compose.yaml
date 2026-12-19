@@ -1,0 +1,33 @@
+# Repris de Murphy (ae6a511:deploy/compose.yaml), adapté à Splashy.
+# SearXNG (celui de Murphy) sera branché à l'étape de collecte.
+# À lancer depuis un clone du dépôt (voir la section « Sur le PC » du README du
+# serveur) :
+#   docker compose -f deploy/compose.yaml up -d
+# Aucun secret ni chemin absolu ici : tout passe par SPLASHY_HOME (défaut
+# ~/splashy), le fichier d'environnement splashy.env, et l'image construite
+# depuis apps/server/Dockerfile. SPLASHY_IMAGE choisit l'étiquette de l'image
+# (le commit courant pour splashy-update, « latest » sinon).
+
+name: splashy
+
+services:
+  splashy:
+    build:
+      context: ..
+      dockerfile: apps/server/Dockerfile
+    image: splashy-server:${SPLASHY_IMAGE:-latest}
+    container_name: splashy
+    restart: unless-stopped
+    stop_grace_period: 20s
+    env_file:
+      - ${SPLASHY_HOME:-$HOME/splashy}/splashy.env
+    ports:
+      - '3001:3001'
+    volumes:
+      - type: bind
+        source: ${SPLASHY_HOME:-$HOME/splashy}/data
+        target: /data
+        bind:
+          create_host_path: false
+    environment:
+      TZ: Europe/Paris
