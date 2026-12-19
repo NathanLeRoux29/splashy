@@ -2,6 +2,10 @@
   "workspaces": {
     ".": {},
     "packages/shared": { "project": ["src/**/*.ts"] },
-    "apps/server": {}
+    "apps/server": {},
+    "apps/mobile": {
+      // Les écrans des tâches suivantes les utilisent : le client du serveur (zod, @splashy/shared).
+      "ignoreDependencies": ["@splashy/shared", "zod"]
+    }
   }
 }

@@ -1,3 +1,14 @@
 # Alertes ignorées temporairement. Chaque entrée : outillage de développement uniquement,
-# sans correctif compatible. Revoir à chaque échéance (au plus 90 jours).
-# Aucune exception pour l'instant.
+# sans correctif compatible. Revoir à chaque échéance (au plus 90 jours) ou au prochain SDK Expo.
+# glob est forcé en 14 par les surcharges de pnpm-workspace.yaml : aucune exception pour lui.
+# Les deux entrées ci-dessous sont reprises de Murphy (ae6a511:osv-scanner.toml).
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+effectiveUntil = 2027-02-26
+reason = "minimatch 10, dépendance transitive de Jest (via test-exclude) et de @expo/fingerprint : outillage de construction et de test, jamais embarqué dans l'appli. Le correctif est la version majeure 11, que ces paquets n'acceptent pas. Les motifs traités viennent de la configuration du dépôt, pas d'un attaquant."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+effectiveUntil = 2027-03-01
+reason = "minimatch 10, dépendance transitive de Jest (via test-exclude) et de @expo/fingerprint : outillage de construction et de test, jamais embarqué dans l'appli. Le correctif est la version majeure 11, que ces paquets n'acceptent pas. La faille touche minimatch.escape(), que le code du dépôt n'appelle pas, sur des chemins venus de la configuration du dépôt."
