@@ -7,8 +7,14 @@ import { useState } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { fontMap } from '../src/fonts';
+import { useSettingsStore } from '../src/settings/store';
 import { colors } from '../src/theme';
+import { resetSecureStore, seedSettings } from './secureStore';
 
+jest.mock(
+  'expo-secure-store/build/ExpoSecureStore',
+  () => jest.requireActual<typeof import('./secureStore')>('./secureStore').nativeSecureStoreMock,
+);
 jest.mock('expo-font', () => ({
   ...jest.requireActual<object>('expo-font'),
   useFonts: jest.fn(),
@@ -59,6 +65,31 @@ describe('layout racine', () => {
   beforeEach(() => {
     mockedUseFonts.mockReset();
     jest.mocked(SplashScreen.hideAsync).mockClear();
+    // Des réglages enregistrés par défaut : l'appli s'ouvre sur le Fil.
+    resetSecureStore();
+    seedSettings();
+    useSettingsStore.setState({ settings: undefined });
+  });
+
+  it('ouvre l’écran de connexion quand aucun réglage n’est enregistré', async () => {
+    mockedUseFonts.mockReturnValue([true, null]);
+    resetSecureStore();
+
+    await renderRouter('./src/app');
+
+    expect(screen).toHavePathname('/connect');
+    expect(screen.getByText('Se connecter')).toBeOnTheScreen();
+    expect(screen.queryByText(FEED_TEXT)).toBeNull();
+  });
+
+  it('ouvre le Fil quand des réglages sont enregistrés', async () => {
+    mockedUseFonts.mockReturnValue([true, null]);
+
+    await renderRouter('./src/app');
+
+    expect(screen).toHavePathname('/');
+    expect(screen.getByText(FEED_TEXT)).toBeOnTheScreen();
+    expect(useSettingsStore.getState().settings).not.toBeNull();
   });
 
   it('garde l’écran de démarrage dès le chargement du module, avant le premier rendu', async () => {

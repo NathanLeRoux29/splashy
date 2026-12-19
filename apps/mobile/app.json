@@ -21,7 +21,8 @@
       ["expo-splash-screen", { "backgroundColor": "#000000" }],
       ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }],
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      ["expo-secure-store", { "faceIDPermission": false }]
     ],
     "experiments": { "typedRoutes": true, "reactCompiler": true }
   }

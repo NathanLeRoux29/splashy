@@ -1,8 +1,9 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { Icon } from '../../components/Icon';
 import { Bookmark, Newspaper, Settings } from '../../components/icons';
+import { useSettingsStore } from '../../settings/store';
 import { colors, fontFamily, iconSize } from '../../theme';
 
 /** The tab bar's icon: white when the tab is open, grey otherwise (the theme's tokens). */
@@ -19,6 +20,11 @@ function tabIcon(icon: LucideIcon) {
 }
 
 export default function TabsLayout() {
+  const settings = useSettingsStore((state) => state.settings);
+  // No saved server (`null`): the app opens on the connection screen. `undefined` means the
+  // settings are not read yet; the root layout renders nothing until then.
+  if (settings === null) return <Redirect href="/connect" />;
+
   return (
     <Tabs
       screenOptions={{
