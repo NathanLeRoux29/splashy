@@ -60,3 +60,92 @@ Le conteneur embarque un **contrôle de santé** qui appelle `/health` toutes le
 ```sh
 docker inspect --format '{{.State.Health.Status}}' splashy
 ```
+
+## Sur le PC
+
+Le dossier [`deploy/`](../../deploy/) du dépôt rassemble tout ce qu'il faut pour que le serveur se lance avec le PC, revienne seul après un plantage et se mette à jour tout seul après chaque fusion sur `dev` :
+
+- [`deploy/compose.yaml`](../../deploy/compose.yaml) : le conteneur `splashy`, construit depuis `apps/server/Dockerfile` ;
+- [`deploy/splashy-update`](../../deploy/splashy-update) : le script de mise à jour, lancé par un minuteur ;
+- [`deploy/splashy-update.service`](../../deploy/splashy-update.service) et [`deploy/splashy-update.timer`](../../deploy/splashy-update.timer) : les unités systemd utilisateur qui le lancent toutes les 5 minutes et au démarrage du PC.
+
+Tout vit dans `~/splashy` (réglable avec la variable `SPLASHY_HOME`) : `src`, le clone du dépôt qui sert au déploiement, **distinct du dossier de développement** ; `splashy.env`, la configuration, hors du dépôt ; `data`, la base SQLite ; `backups`, les 5 dernières sauvegardes des données ; `update.log`, l'état des mises à jour. Aucun chemin absolu dans ces fichiers : tout passe par `SPLASHY_HOME`. Le script de mise à jour ne touche jamais un dossier de développement : il ne travaille que dans son clone.
+
+Si tu poses `SPLASHY_HOME` ailleurs que dans `~/splashy`, ajuste aussi le `ExecStart=` de `splashy-update.service` (ou ajoute-lui une ligne `Environment=SPLASHY_HOME=…`) : le chemin du script à lancer y est écrit avec `%h/splashy`.
+
+### Installation, pas à pas
+
+1. **Le clone.** Crée le dossier et clone le dépôt dedans :
+
+   ```sh
+   mkdir -p ~/splashy
+   git clone https://github.com/<propriétaire>/splashy.git ~/splashy/src
+   ```
+
+   Remplace `<propriétaire>` par le nom du compte GitHub. Ce clone ne sert qu'au déploiement : il suit `origin/dev`, et rien d'autre n'y est lancé que la construction de l'image et le lancement du conteneur.
+
+2. **`splashy.env`.** Un vrai `ACCESS_TOKEN` (voir la section [Configuration](#configuration)), lisible par toi seul :
+
+   ```sh
+   mkdir -p ~/splashy
+   (umask 077 && touch ~/splashy/splashy.env)
+   ```
+
+   Puis édite `~/splashy/splashy.env` : une ligne `VARIABLE=valeur` par variable, **sans guillemets**. **N'y mets pas `DB_PATH`** (l'image le fixe à `/data/splashy.sqlite`) ni `HOST` ni `PORT` ; `TZ` est fixée par `deploy/compose.yaml`, inutile de l'y écrire.
+
+3. **Les données.** Prépare le dossier monté sur `/data` :
+
+   ```sh
+   mkdir -p ~/splashy/data
+   sudo chown 1000:1000 ~/splashy/data
+   chmod 700 ~/splashy/data
+   ```
+
+4. **Le premier lancement.** Construis l'image `splashy-server` (voir la section [Docker](#docker)), puis :
+
+   ```sh
+   docker compose -f ~/splashy/src/deploy/compose.yaml up -d
+   ```
+
+   Le conteneur `splashy` se lance avec la configuration de `~/splashy/splashy.env` et la base dans `~/splashy/data`. Vérifie le contrôle de santé : `docker inspect --format '{{.State.Health.Status}}' splashy`.
+
+5. **La première mise à jour.** Le script `splashy-update` construit l'image depuis `origin/dev`, sauvegarde les données, relance le conteneur et revient en arrière si le serveur ne répond pas. Lance-le une fois à la main :
+
+   ```sh
+   ~/splashy/src/deploy/splashy-update
+   tail -f ~/splashy/update.log
+   ```
+
+   En cas d'échec, le journal `update.log` dit ce qui s'est passé ; le serveur en place n'a jamais été arrêté avant que la nouvelle image soit construite.
+
+6. **Le minuteur.** Installe les deux unités dans ta session systemd :
+
+   ```sh
+   mkdir -p ~/.config/systemd/user
+   ln -s ~/splashy/src/deploy/splashy-update.service ~/splashy/src/deploy/splashy-update.timer ~/.config/systemd/user/
+   systemctl --user daemon-reload
+   systemctl --user enable --now splashy-update.timer
+   ```
+
+   Vérifie avec `systemctl --user list-timers splashy-update.timer`. Pour que le minuteur vive sans connexion graphique, la session doit rester active (« linger ») : `loginctl show-user "$USER" --property=Linger` doit répondre `yes`, sinon `sudo loginctl enable-linger "$USER"`.
+
+### Journal et sauvegardes
+
+| Quoi                              | Comment                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------- |
+| Journaux du serveur               | `docker logs -f splashy`                                                              |
+| Journal des mises à jour          | `tail -f ~/splashy/update.log`                                                        |
+| Sortie de la dernière mise à jour | `journalctl --user -u splashy-update.service`                                         |
+| Dernier commit en place           | `cat ~/splashy/.update-state` (et chaque ligne de `update.log`)                       |
+| Commit en attente de réessai      | `cat ~/splashy/.update-failed` (vide ou absent : rien en attente)                     |
+| Reprise après interruption        | un `data.old` résiduel est remis en place ou retiré au passage suivant (`update.log`) |
+
+Le script écrit dans `~/splashy/update.log` les changements et les erreurs : le commit visé, la construction, la sauvegarde, le résultat, les retours en arrière. Les passages de 5 minutes sans rien à faire n'y écrivent rien, et seules les 1000 dernières lignes sont gardées. Jamais de secret dedans.
+
+Chaque mise à jour, réussie ou non, laisse une sauvegarde des données dans `~/splashy/backups/<date>-<commit>/`, où `<commit>` est le commit **quitté** à ce moment-là (`<date>-initial` à la toute première installation) ; les 5 dernières sont gardées, et le script ne garde que les images des deux derniers commits. Pour revenir à un commit précis :
+
+```sh
+SPLASHY_IMAGE=<commit> docker compose -f ~/splashy/src/deploy/compose.yaml up -d --no-build splashy
+```
+
+La mise à jour suivante repartira du dernier `origin/dev` : tant que `dev` n'a pas avancé, le minuteur ne défait pas ton retour arrière.

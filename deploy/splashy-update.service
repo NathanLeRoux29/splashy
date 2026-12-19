@@ -1,0 +1,10 @@
+# Repris de Murphy (ae6a511:deploy/murphy-update.service), adapté à Splashy.
+[Unit]
+Description=Mise à jour du serveur Splashy depuis dev
+
+[Service]
+Type=oneshot
+# La construction de l'image peut prendre plusieurs minutes : le délai par
+# défaut de systemd (90 s) tuerait la mise à jour en pleine construction.
+TimeoutStartSec=15min
+ExecStart=%h/splashy/src/deploy/splashy-update
