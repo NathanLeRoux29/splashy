@@ -1,4 +1,6 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+// Repris de Murphy (ae6a511:apps/mobile/test/settings/settingsScreen.test.tsx), adapté à Splashy.
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Feed from '../src/app/(tabs)/index';
@@ -183,5 +185,29 @@ describe('écran de connexion', () => {
       screen.getByText("Impossible d'enregistrer les réglages sur ce téléphone."),
     ).toBeOnTheScreen();
     expect(screen).toHavePathname('/connect');
+  });
+
+  it('n’enregistre rien et ne navigue pas si l’écran est quitté pendant l’appel', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    await openConnect(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const replace = jest.spyOn(router, 'replace');
+    await fill(BASE, TOKEN);
+    await connect();
+
+    await screen.unmount();
+    await act(async () => {
+      answer(json({ status: 'ok' }));
+      await Promise.resolve();
+    });
+
+    expect(secureStoreData.size).toBe(0);
+    expect(useSettingsStore.getState().settings).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    replace.mockRestore();
   });
 });

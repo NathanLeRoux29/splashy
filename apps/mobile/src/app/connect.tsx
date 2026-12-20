@@ -1,6 +1,6 @@
 // Repris de Murphy (ae6a511:apps/mobile/src/app/settings.tsx), adapté à Splashy.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 
 import { createApiClient } from '../api/client';
@@ -22,6 +22,16 @@ export default function ConnectScreen() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Leaving the screen during a call cancels what follows: nothing saved, no navigation.
+  const mounted = useRef(true);
+  // A function, so that the value is read again after each `await`.
+  const isMounted = () => mounted.current;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   async function onConnect() {
     const draft = validateSettings({ serverUrl, accessToken: code });
@@ -35,19 +45,23 @@ export default function ConnectScreen() {
     try {
       await createApiClient({ getSettings: () => draft.value, fetch }).health();
     } catch (failure) {
+      if (!isMounted()) return;
       // ApiError carries no request detail; anything else is reported as unreachable.
       setError(failureMessage(failureOf(failure)));
       setBusy(false);
       return;
     }
+    if (!isMounted()) return;
     try {
       await useSettingsStore.getState().save(draft.value);
     } catch {
+      if (!isMounted()) return;
       // The storage error is dropped: it could describe the stored values.
       setError(SAVE_FAILED_MESSAGE);
       setBusy(false);
       return;
     }
+    if (!isMounted()) return;
     // Leaving unmounts the screen: the typed code goes with it. The button stays disabled until then.
     router.replace('/');
   }

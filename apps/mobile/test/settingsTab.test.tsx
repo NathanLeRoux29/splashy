@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Feed from '../src/app/(tabs)/index';
@@ -84,5 +84,35 @@ describe('onglet Réglages', () => {
 
     expect(screen).toHavePathname('/connect');
     expect(screen.getByLabelText('Adresse du serveur')).toHaveProp('value', BASE);
+  });
+
+  it('ignore la réponse tardive de l’ancien serveur après un changement de réglages', async () => {
+    const answers: ((response: Response) => void)[] = [];
+    await openSettings(
+      () =>
+        new Promise<Response>((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+
+    await act(async () => {
+      useSettingsStore.setState({
+        settings: { serverUrl: BASE, accessToken: `${TOKEN}-nouveau` },
+      });
+      await Promise.resolve();
+    });
+    // The new settings are answered first, then the previous ones, late: the late answer must
+    // neither show « Connecté » nor replace the answer of the current settings.
+    await act(async () => {
+      answers[1]?.(envelope(401, 'unauthorized', "Code d'accès incorrect."));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      answers[0]?.(json({ status: 'ok' }));
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText('Connecté')).toBeNull();
+    expect(screen.getByText("Code d'accès incorrect.")).toBeOnTheScreen();
   });
 });
