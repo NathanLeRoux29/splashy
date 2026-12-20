@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { fontMap } from '../fonts';
+import { useSettingsStore } from '../settings/store';
 import { navigationTheme } from '../theme';
 
 // Appelé hors du composant, comme le recommande Expo : sinon l'écran de démarrage peut déjà être caché.
@@ -16,7 +17,15 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontMap);
   // Si la police ne se charge pas, l'appli s'affiche quand même avec la police du système.
-  const ready = fontsLoaded || fontError !== null;
+  const fontsReady = fontsLoaded || fontError !== null;
+  // `undefined` until the saved settings are read; the first screen is chosen after that.
+  const settingsRead = useSettingsStore((state) => state.settings !== undefined);
+
+  useEffect(() => {
+    useSettingsStore.getState().load();
+  }, []);
+
+  const ready = fontsReady && settingsRead;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
