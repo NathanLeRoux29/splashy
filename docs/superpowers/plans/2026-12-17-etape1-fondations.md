@@ -829,6 +829,6 @@ Issue : `feat(mobile): connexion au serveur Splashy` · étiquette `mobile`.
 
 ## Fin de l'étape
 
-- [ ] Mettre à jour la feuille de route : étape 1 « Terminée », avec la date.
+- [x] Mettre à jour la feuille de route : étape 1 « Terminée », avec la date.
 - [ ] Le propriétaire teste `dev` (serveur sur le PC, APK sur le téléphone) puis, s'il le valide, ouvre la PR `dev → main` intitulée `chore(release): version stable du AAAA-MM-JJ`, fusionnée en merge commit.
 - [ ] L'étape 2 ne démarre qu'avec le propriétaire.
