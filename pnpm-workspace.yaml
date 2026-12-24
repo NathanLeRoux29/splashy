@@ -45,6 +45,10 @@ overrides:
   # très imbriqués ou délimiteurs bruts) : correctif en 8.1.0. Vient de react-native-svg →
   # css-select, chargé seulement par l'entrée `react-native-svg/css`, que l'appli n'importe pas.
   'css-what@6': ^8.1.0
+  # GHSA-wp8c-jm64-5g84 (parse5 7, plantage sur une paire de demi-codets mal formée) : correctif
+  # en 8.1.1. La 7 vient de jsdom 26 (Jest et Vitest), qu'aucun test n'utilise comme
+  # environnement ; parse5 8 garde son API (parse, serialize…). Repris de Murphy.
+  'parse5@7': ^8.1.1
   # Pair automatique de @react-native/community-cli-plugin : aligné sur la version de react-native
   # (`pnpm peers check` refuse 0.89 pour react-native 0.88.1). À retirer au prochain changement de SDK Expo.
   '@react-native/metro-config': 0.88.1
