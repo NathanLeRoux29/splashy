@@ -5,7 +5,16 @@
       "ignoreBinaries": ["flock"]
     },
     "packages/shared": { "project": ["src/**/*.ts"] },
-    "apps/server": {},
+    "apps/server": {
+      // Les entrées des processus isolés (dist/extractor.mjs) sont détectées par le plugin tsdown.
+      // Exports du lecteur de pages repris de Murphy, pas encore utilisés : le lecteur de flux
+      // (tâche 4) et la chaîne de génération (tâche 7). Retirer ces lignes à la tâche 7.
+      "ignoreIssues": {
+        "src/sandbox.ts": ["exports"],
+        "src/timers.ts": ["exports"],
+        "src/web/boundedBody.ts": ["exports"]
+      }
+    },
     "apps/mobile": {}
   }
 }
