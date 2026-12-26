@@ -1,3 +1,5 @@
+import { normalizedWords } from './normalize.js';
+
 const WORDS_PER_MINUTE = 200;
 const MIN_BODY_WORDS = 120;
 const MAX_BODY_WORDS = 200;
@@ -28,19 +30,10 @@ export function readingMinutes(body: string): number {
   return Math.max(1, Math.ceil(countWords(body) / WORDS_PER_MINUTE));
 }
 
-/** Lowercase, accents removed, anything but letters and digits is a separator. */
-function normalizedWords(text: string): string[] {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word !== '');
-}
-
 /**
  * The first run of `length` consecutive words of `body` found in one of the sources (compared
- * on normalized words, stop words included), or null.
+ * on normalized words, stop words included), or null. The run is returned normalized (lowercase,
+ * unaccented, single spaces), not as written in the body.
  */
 export function copiedRun(
   body: string,
@@ -57,6 +50,11 @@ export function copiedRun(
   return null;
 }
 
+/** Length in characters (code points), like SQLite's `length()`, not in UTF-16 units. */
+function characters(text: string): number {
+  return Array.from(text).length;
+}
+
 /** The fixed checks on a draft, in this order; the first problem found, or null. */
 export function checkDraft(
   draft: { title: string; subtitle: string; body: string },
@@ -65,8 +63,8 @@ export function checkDraft(
   const words = countWords(draft.body);
   if (words < MIN_BODY_WORDS) return 'too_short';
   if (words > MAX_BODY_WORDS) return 'too_long';
-  if (draft.title.length > MAX_TITLE_LENGTH) return 'title_too_long';
-  if (draft.subtitle.length > MAX_SUBTITLE_LENGTH) return 'subtitle_too_long';
+  if (characters(draft.title) > MAX_TITLE_LENGTH) return 'title_too_long';
+  if (characters(draft.subtitle) > MAX_SUBTITLE_LENGTH) return 'subtitle_too_long';
   if (copiedRun(draft.body, sources) !== null) return 'copied';
   return null;
 }

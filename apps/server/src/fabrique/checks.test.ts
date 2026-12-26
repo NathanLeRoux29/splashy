@@ -74,6 +74,14 @@ describe('copiedRun', () => {
     );
   });
 
+  it('detects a copy through ligatures: œuvre against oeuvre', () => {
+    expect(
+      copiedRun('une œuvre majeure du cinéma français contemporain présentée hier', [
+        'Cette oeuvre majeure du cinema francais contemporain presentee hier soir',
+      ]),
+    ).toBe('oeuvre majeure du cinema francais contemporain presentee hier');
+  });
+
   it('returns null for 7 copied words only', () => {
     expect(
       copiedRun('la circulation serait rétablie dès demain matin, puis autre chose', [source]),
@@ -125,6 +133,12 @@ describe('checkDraft', () => {
   it('refuses a title over 90 characters, accepts exactly 90', () => {
     expect(checkDraft({ ...ok, title: 'a'.repeat(91) }, [])).toBe('title_too_long');
     expect(checkDraft({ ...ok, title: 'a'.repeat(90) }, [])).toBeNull();
+  });
+
+  it('counts title and subtitle in characters, not UTF-16 units', () => {
+    expect(checkDraft({ ...ok, title: '🌊'.repeat(50) }, [])).toBeNull();
+    expect(checkDraft({ ...ok, subtitle: '🌊'.repeat(100) }, [])).toBeNull();
+    expect(checkDraft({ ...ok, title: '🌊'.repeat(91) }, [])).toBe('title_too_long');
   });
 
   it('refuses a subtitle over 160 characters, accepts exactly 160', () => {
