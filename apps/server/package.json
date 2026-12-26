@@ -20,7 +20,7 @@
     "@fastify/rate-limit": "^11.3.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
-    "fastify": "^5.12.9",
+    "fastify": "^5.12.10",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -30,7 +30,7 @@
     "@vitest/coverage-v8": "catalog:",
     "drizzle-kit": "^0.31.11",
     "tsdown": "^0.23.7",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
