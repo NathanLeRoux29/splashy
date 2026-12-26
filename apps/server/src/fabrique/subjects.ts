@@ -1,10 +1,12 @@
+import { normalizedWords } from './normalize.js';
+
 /** One feed entry that could become a post. */
 export interface Candidate {
   url: string;
   title: string;
   mediaId: number;
-  /** ISO 8601 date, compared as text. */
-  publishedAt: string;
+  /** Publication date in milliseconds since the epoch. */
+  publishedAt: number;
 }
 
 /** Entries talking about the same fact, most recent first. */
@@ -44,7 +46,6 @@ export const STOP_WORDS: readonly string[] = [
   'meme',
   'notre',
   'nous',
-  'ont',
   'plus',
   'pour',
   'quand',
@@ -70,15 +71,11 @@ const MAX_MEMBERS = 3;
 
 const stopWords = new Set(STOP_WORDS);
 
-/** Lowercase, accents removed, every non letter/digit turned into a space, then split. */
+/** The significant words of a title: normalized, without short words and stop words. */
 export function titleWords(title: string): Set<string> {
-  const words = title
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .split(' ');
-  return new Set(words.filter((w) => w.length >= MIN_WORD_LENGTH && !stopWords.has(w)));
+  return new Set(
+    normalizedWords(title).filter((w) => w.length >= MIN_WORD_LENGTH && !stopWords.has(w)),
+  );
 }
 
 function areSimilar(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
@@ -90,7 +87,7 @@ function areSimilar(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
 
 /** Most recent first, then URL ascending: a total order on distinct URLs. */
 function compareCandidates(a: Candidate, b: Candidate): number {
-  if (a.publishedAt !== b.publishedAt) return a.publishedAt < b.publishedAt ? 1 : -1;
+  if (a.publishedAt !== b.publishedAt) return b.publishedAt - a.publishedAt;
   if (a.url === b.url) return 0;
   return a.url < b.url ? -1 : 1;
 }
@@ -102,7 +99,10 @@ function compareCandidates(a: Candidate, b: Candidate): number {
 export function groupSubjects(candidates: readonly Candidate[], max: number): Subject[] {
   const sorted = [...candidates].sort(compareCandidates);
   const groups: { subject: Subject; lead: Candidate; words: Set<string>[] }[] = [];
+  const seenUrls = new Set<string>();
   for (const candidate of sorted) {
+    if (seenUrls.has(candidate.url)) continue;
+    seenUrls.add(candidate.url);
     const words = titleWords(candidate.title);
     const group = groups.find(
       ({ subject, words: memberWords }) =>

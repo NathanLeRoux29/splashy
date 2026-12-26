@@ -5,7 +5,7 @@ function candidate(overrides: Partial<Candidate> & { url: string }): Candidate {
   return {
     title: 'Titre quelconque',
     mediaId: 1,
-    publishedAt: '2026-12-23T08:00:00.000Z',
+    publishedAt: Date.UTC(2026, 11, 23, 8),
     ...overrides,
   };
 }
@@ -28,8 +28,14 @@ describe('titleWords', () => {
     expect(titleWords('Un PIB de 2027 en 12 mois')).toEqual(new Set(['2027', 'mois']));
   });
 
+  it('lets œ and æ ligatures match their spelled-out form', () => {
+    expect(titleWords('Cœur')).toEqual(titleWords('coeur'));
+    expect(titleWords('Cœur')).toEqual(new Set(['coeur']));
+  });
+
   it('drops French stop words', () => {
     expect(STOP_WORDS).toContain('dans');
+    expect(STOP_WORDS).not.toContain('ont');
     expect(titleWords('Dans cette ville, nous avons voté pour des travaux')).toEqual(
       new Set(['ville', 'vote', 'travaux']),
     );
@@ -174,7 +180,7 @@ describe('groupSubjects', () => {
           url: `https://m${String(n)}.fr/x`,
           mediaId: n,
           title,
-          publishedAt: `2026-12-23T0${String(n)}:00:00.000Z`,
+          publishedAt: Date.UTC(2026, 11, 23, n),
         }),
       ),
       10,
@@ -190,19 +196,19 @@ describe('groupSubjects', () => {
           url: 'https://a.fr/3',
           mediaId: 1,
           title: 'Budget 2027 Parlement adopte',
-          publishedAt: '2026-12-23T09:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 9),
         }),
         candidate({
           url: 'https://a.fr/2',
           mediaId: 1,
           title: 'Budget 2027 Parlement adopte',
-          publishedAt: '2026-12-23T08:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 8),
         }),
         candidate({
           url: 'https://b.fr/1',
           mediaId: 2,
           title: 'Budget 2027 Parlement adopte',
-          publishedAt: '2026-12-23T07:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 7),
         }),
       ],
       10,
@@ -218,19 +224,19 @@ describe('groupSubjects', () => {
           url: 'https://c.fr/1',
           mediaId: 3,
           title,
-          publishedAt: '2026-12-23T06:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 6),
         }),
         candidate({
           url: 'https://b.fr/1',
           mediaId: 2,
           title,
-          publishedAt: '2026-12-23T08:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 8),
         }),
         candidate({
           url: 'https://a.fr/1',
           mediaId: 1,
           title,
-          publishedAt: '2026-12-23T08:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 8),
         }),
       ],
       10,
@@ -245,31 +251,31 @@ describe('groupSubjects', () => {
           url: 'https://s1.fr/1',
           mediaId: 1,
           title: 'Tempête Bretagne alerte',
-          publishedAt: '2026-12-23T10:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 10),
         }),
         candidate({
           url: 'https://s2.fr/1',
           mediaId: 2,
           title: 'Marché immobilier baisse prix',
-          publishedAt: '2026-12-23T09:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 9),
         }),
         candidate({
           url: 'https://s3.fr/1',
           mediaId: 3,
           title: 'Football finale coupe victoire',
-          publishedAt: '2026-12-23T09:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 9),
         }),
         candidate({
           url: 'https://s4.fr/1',
           mediaId: 4,
           title: 'Football finale coupe victoire',
-          publishedAt: '2026-12-23T01:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 1),
         }),
         candidate({
           url: 'https://s5.fr/1',
           mediaId: 5,
           title: 'Élections municipales candidats listes',
-          publishedAt: '2026-12-23T09:00:00.000Z',
+          publishedAt: Date.UTC(2026, 11, 23, 9),
         }),
       ],
       10,
@@ -316,10 +322,85 @@ describe('groupSubjects', () => {
     expect(subjects).toHaveLength(2);
   });
 
+  it('compares dates as numbers, not as text', () => {
+    const title = 'Le Parlement adopte le budget 2027';
+    const subjects = groupSubjects(
+      [
+        candidate({ url: 'https://a.fr/1', mediaId: 1, title, publishedAt: 99 }),
+        candidate({ url: 'https://b.fr/1', mediaId: 2, title, publishedAt: 100 }),
+      ],
+      10,
+    );
+    expect(urls(subjects)).toEqual([['https://b.fr/1', 'https://a.fr/1']]);
+  });
+
+  it('ignores a candidate whose URL is already taken by a previous one', () => {
+    const title = 'Le Parlement adopte le budget 2027';
+    const subjects = groupSubjects(
+      [
+        candidate({ url: 'https://a.fr/1', mediaId: 1, title, publishedAt: 2 }),
+        candidate({ url: 'https://a.fr/1', mediaId: 2, title, publishedAt: 1 }),
+      ],
+      10,
+    );
+    expect(urls(subjects)).toEqual([['https://a.fr/1']]);
+  });
+
+  it('breaks a tie between same-size, same-date subjects by ascending URL, whatever the input order', () => {
+    const when = Date.UTC(2026, 11, 23, 9);
+    const input = [
+      candidate({
+        url: 'https://z.fr/1',
+        mediaId: 1,
+        title: 'Tempête Bretagne alerte',
+        publishedAt: when,
+      }),
+      candidate({
+        url: 'https://a.fr/1',
+        mediaId: 2,
+        title: 'Marché immobilier baisse',
+        publishedAt: when,
+      }),
+    ];
+    expect(urls(groupSubjects([...input], 10))).toEqual([['https://a.fr/1'], ['https://z.fr/1']]);
+    expect(urls(groupSubjects([...input].reverse(), 10))).toEqual([
+      ['https://a.fr/1'],
+      ['https://z.fr/1'],
+    ]);
+  });
+
+  it('joins a subject by resembling its 2nd member only', () => {
+    const subjects = groupSubjects(
+      [
+        candidate({
+          url: 'https://a.fr/1',
+          mediaId: 1,
+          title: 'Grève cheminots lundi',
+          publishedAt: 3,
+        }),
+        candidate({
+          url: 'https://b.fr/1',
+          mediaId: 2,
+          title: 'Grève cheminots mardi Lyon',
+          publishedAt: 2,
+        }),
+        // Resembles b (cheminots, mardi, lyon) but not a (only "cheminots").
+        candidate({
+          url: 'https://c.fr/1',
+          mediaId: 3,
+          title: 'Cheminots mardi Lyon',
+          publishedAt: 1,
+        }),
+      ],
+      10,
+    );
+    expect(urls(subjects)).toEqual([['https://a.fr/1', 'https://b.fr/1', 'https://c.fr/1']]);
+  });
+
   it('does not mutate its input', () => {
     const input = [
-      candidate({ url: 'https://b.fr/1', mediaId: 2, publishedAt: '2026-12-22T08:00:00.000Z' }),
-      candidate({ url: 'https://a.fr/1', mediaId: 1, publishedAt: '2026-12-23T08:00:00.000Z' }),
+      candidate({ url: 'https://b.fr/1', mediaId: 2, publishedAt: Date.UTC(2026, 11, 22, 8) }),
+      candidate({ url: 'https://a.fr/1', mediaId: 1, publishedAt: Date.UTC(2026, 11, 23, 8) }),
     ];
     const copy = structuredClone(input);
     groupSubjects(input, 5);
