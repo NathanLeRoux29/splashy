@@ -49,6 +49,34 @@ describe('normalizeArticleUrl', () => {
     expect(normalizeArticleUrl('')).toBeNull();
   });
 
+  it('does not re-encode what it keeps', () => {
+    expect(normalizeArticleUrl('https://exemple.fr/a?q=a%20b&fbclid=1')).toBe(
+      'https://exemple.fr/a?q=a%20b',
+    );
+    expect(normalizeArticleUrl('https://exemple.fr/a?q=%E0%A4&fbclid=1')).toBe(
+      'https://exemple.fr/a?q=%E0%A4',
+    );
+    expect(normalizeArticleUrl('https://exemple.fr/a?fbclid=1&q=a+b')).toBe(
+      'https://exemple.fr/a?q=a+b',
+    );
+  });
+
+  it('drops an empty query', () => {
+    expect(normalizeArticleUrl('https://a.fr/x?')).toBe('https://a.fr/x');
+    expect(normalizeArticleUrl('https://a.fr/x?#h')).toBe('https://a.fr/x');
+  });
+
+  it('matches tracking names case-insensitively, but only whole names', () => {
+    expect(normalizeArticleUrl('https://a.fr/x?UTM_SOURCE=x&Fbclid=1&k=2')).toBe(
+      'https://a.fr/x?k=2',
+    );
+    expect(normalizeArticleUrl('https://a.fr/x?UTMX=x')).toBe('https://a.fr/x?UTMX=x');
+  });
+
+  it('matches an encoded tracking name', () => {
+    expect(normalizeArticleUrl('https://a.fr/x?utm%5Fsource=x&k=2')).toBe('https://a.fr/x?k=2');
+  });
+
   it('is idempotent', () => {
     const once = normalizeArticleUrl('https://Exemple.fr/actu?utm_source=x&a=1#y');
     expect(once).not.toBeNull();

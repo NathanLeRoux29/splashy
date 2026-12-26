@@ -13,8 +13,20 @@ export function normalizeArticleUrl(url: string): string | null {
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
   parsed.hash = '';
-  for (const name of [...parsed.searchParams.keys()]) {
-    if (TRACKING_PARAM.test(name)) parsed.searchParams.delete(name);
-  }
+  // Raw segments are filtered, never re-serialized: what is kept stays byte for byte.
+  const kept = parsed.search
+    .slice(1)
+    .split('&')
+    .filter((segment) => segment !== '' && !isTracking(segment));
+  parsed.search = kept.join('&');
   return parsed.href;
+}
+
+function isTracking(segment: string): boolean {
+  const name = segment.split('=')[0] ?? '';
+  try {
+    return TRACKING_PARAM.test(decodeURIComponent(name));
+  } catch {
+    return false;
+  }
 }
