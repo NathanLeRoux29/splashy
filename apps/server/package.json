@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsdown",
     "start": "node --env-file-if-exists=.env dist/server.js",
-    "dev": "tsx watch --env-file=.env src/server.ts",
+    "dev": "tsdown --filter extractor && tsx watch --env-file=.env src/server.ts",
     "db:generate": "drizzle-kit generate",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
