@@ -12,3 +12,21 @@ reason = "minimatch 10, dépendance transitive de Jest (via test-exclude) et de 
 id = "GHSA-c859-jr93-m5j4"
 effectiveUntil = 2027-03-01
 reason = "minimatch 10, dépendance transitive de Jest (via test-exclude) et de @expo/fingerprint : outillage de construction et de test, jamais embarqué dans l'appli. Le correctif est la version majeure 11, que ces paquets n'acceptent pas. La faille touche minimatch.escape(), que le code du dépôt n'appelle pas, sur des chemins venus de la configuration du dépôt."
+
+# Correctifs trop récents pour le délai de 7 jours (minimumReleaseAge) : exceptions courtes,
+# reprises de Murphy. node-forge est forcé en 1.4.5 par pnpm-workspace.yaml (la plupart de ses
+# alertes y sont corrigées) ; de nouvelles alertes arrivant chaque jour, l'exception porte sur la
+# seule version 1.4.5 plutôt qu'alerte par alerte.
+
+[[IgnoredVulns]]
+id = "GHSA-p9q2-3w37-w9wr"
+effectiveUntil = 2027-01-12
+reason = "minimatch 11.0.10, dépendance transitive d'ESLint : outillage de développement, jamais embarqué dans l'appli ; les motifs viennent de la configuration du dépôt. Correctif en 11.0.25, publié le 2026-12-25, sous le délai de 7 jours de minimumReleaseAge ; passer à la version corrigée à l'échéance."
+
+[[PackageOverrides]]
+name = "node-forge"
+version = "1.4.5"
+ecosystem = "npm"
+ignore = true
+effectiveUntil = 2027-01-12
+reason = "node-forge 1.4.5 (forcé par pnpm-workspace.yaml), dépendance transitive de @expo/cli et de @expo/code-signing-certificates : outillage de développement (certificats du serveur de développement, signature des mises à jour), jamais embarqué dans l'appli. Correctifs en 1.4.6 ou 1.5.0, publiés le 2026-12-27, sous le délai de 7 jours de minimumReleaseAge ; passer à la version corrigée à l'échéance et retirer cette exception."
